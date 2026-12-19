@@ -33,6 +33,8 @@ Until kit v0.3.0, `domains` was `app: {mode: workers-dev}` and `content: {zone: 
 | `settings.signup` | no | `OA_SIGNUP`: `owners-only`, `invite` (upstream default), `domain:<name>` or `open`. |
 | `settings.linkMaxRole` | no | `OA_LINK_MAX_ROLE`: `editor` (upstream default), `commenter` or `viewer`. |
 | `settings.trashDays` | no | `OA_TRASH_DAYS`: days in the trash before deletion for good (upstream default 30; `0` never). |
+| `settings.siteName` | no | `OA_SITE_NAME`: the name clients show for the site (one line, at most 80 characters; upstream default: the app origin's host). |
+| `settings.siteIcon` | no | `OA_SITE_ICON`: an `https` URL of an icon for the site, without credentials (upstream default: none). |
 | `cloudflare.workerName` | yes | The Worker's name; also the first label of the app's host name. |
 | `cloudflare.databaseName` | yes | The D1 database's name. |
 

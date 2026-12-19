@@ -26,6 +26,8 @@ export interface DeploymentConfig {
     publicAccess: boolean;
     linkMaxRole?: 'editor' | 'commenter' | 'viewer';
     trashDays?: number;
+    siteName?: string;
+    siteIcon?: string;
   };
   cloudflare: { workerName: string; databaseName: string };
 }
@@ -43,6 +45,30 @@ export class ConfigError extends Error {
 }
 
 const PLACEHOLDER = /^<[^>]*>$/;
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
+/** Matches upstream `OA_SITE_NAME`: one non-blank line of at most 80 characters, no control characters. */
+function checkSiteName(name: string): string[] {
+  if (CONTROL_CHARS.test(name)) return ['settings.siteName: must be one line of text without control characters'];
+  if (name.trim().length === 0) return ['settings.siteName: must not be blank'];
+  return [];
+}
+
+/** Matches upstream `OA_SITE_ICON`: an https URL without credentials or control characters. */
+function checkSiteIcon(raw: string): string[] {
+  if (CONTROL_CHARS.test(raw)) return ['settings.siteIcon: must not contain control characters'];
+  if (raw !== raw.trim()) return ['settings.siteIcon: must not have leading or trailing whitespace'];
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return [`settings.siteIcon: "${raw}" is not a URL`];
+  }
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    return [`settings.siteIcon: must be an https URL without credentials (for example https://example.com/icon.png), not "${raw}"`];
+  }
+  return [];
+}
 
 let compiled: ReturnType<Ajv['compile']> | undefined;
 function schemaValidator() {
@@ -80,6 +106,9 @@ export function validateDeployment(document: unknown, mode: ValidationMode): Dep
   const { app, content } = config.domains;
   if (!PLACEHOLDER.test(content)) problems.push(...checkContentZone(content));
   if (app !== undefined && !PLACEHOLDER.test(app) && !PLACEHOLDER.test(content) && checkContentZone(content).length === 0) problems.push(...checkAppHostname(app, content));
+  const { siteName, siteIcon } = config.settings;
+  if (siteName !== undefined && !PLACEHOLDER.test(siteName)) problems.push(...checkSiteName(siteName));
+  if (siteIcon !== undefined && !PLACEHOLDER.test(siteIcon)) problems.push(...checkSiteIcon(siteIcon));
   if (problems.length > 0) throw new ConfigError(problems);
   return config;
 }

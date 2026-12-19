@@ -102,6 +102,63 @@ describe('deployment.yaml', () => {
     assert.ok(problemsOf(() => validateDeployment(withChange((c) => (c.cloudflare.workerName = 'Open_Artifacts')), 'template')).length > 0);
   });
 
+  it('accepts optional siteName and siteIcon when valid', () => {
+    const config = validateDeployment(
+      withChange((c) => {
+        c.settings.siteName = 'Acme Artifacts';
+        c.settings.siteIcon = 'https://cdn.example.com:8443/icons/site.svg?v=1';
+      }),
+      'deploy',
+    );
+    assert.equal(config.settings.siteName, 'Acme Artifacts');
+    assert.equal(config.settings.siteIcon, 'https://cdn.example.com:8443/icons/site.svg?v=1');
+
+    const maxLen = 'a'.repeat(80);
+    assert.equal(validateDeployment(withChange((c) => (c.settings.siteName = maxLen)), 'deploy').settings.siteName, maxLen);
+  });
+
+  it('refuses invalid siteName values', () => {
+    for (const siteName of ['', '   ', 'a'.repeat(81), 'Line 1\nLine 2', 'Line 1\rLine 2', 'Tab\there', 'Null\u0000byte', 'Del\u007fchar', 123]) {
+      const problems = problemsOf(() => validateDeployment(withChange((c) => (c.settings.siteName = siteName)), 'template'));
+      assert.ok(problems.some((p) => p.startsWith('settings.siteName')), `${JSON.stringify(siteName)}: ${problems.join('; ')}`);
+    }
+    assert.doesNotThrow(() => validateDeployment(withChange((c) => (c.settings.siteName = '<your site name>')), 'template'));
+    assert.deepEqual(
+      problemsOf(() => validateDeployment(withChange((c) => (c.settings.siteName = '<your site name>')), 'deploy')),
+      ['settings.siteName: replace the placeholder before deploying'],
+    );
+  });
+
+  it('refuses invalid siteIcon values', () => {
+    for (const siteIcon of [
+      '',
+      '   ',
+      'not-a-url',
+      '/icon.png',
+      'http://example.com/icon.png',
+      'data:image/png;base64,iVBORw0KGgo=',
+      'javascript:alert(1)',
+      'https://',
+      'https://user:pass@example.com/icon.png',
+      'https://user@example.com/icon.png',
+      'https://:pass@example.com/icon.png',
+      'https://example.com/icon.png\n',
+      'https://example.com/\ticon.png',
+      'https://example.com/\u0000icon.png',
+      ' https://example.com/icon.png',
+      'https://example.com/icon.png ',
+      42,
+    ]) {
+      const problems = problemsOf(() => validateDeployment(withChange((c) => (c.settings.siteIcon = siteIcon)), 'template'));
+      assert.ok(problems.some((p) => p.startsWith('settings.siteIcon')), `${JSON.stringify(siteIcon)}: ${problems.join('; ')}`);
+    }
+    assert.doesNotThrow(() => validateDeployment(withChange((c) => (c.settings.siteIcon = '<your icon url>')), 'template'));
+    assert.deepEqual(
+      problemsOf(() => validateDeployment(withChange((c) => (c.settings.siteIcon = '<your icon url>')), 'deploy')),
+      ['settings.siteIcon: replace the placeholder before deploying'],
+    );
+  });
+
   it('refuses placeholders anywhere for a deploy', () => {
     const problems = problemsOf(() => validateDeployment(withChange((c) => (c.settings.ownerName = '<your name>')), 'deploy'));
     assert.deepEqual(problems, ['settings.ownerName: replace the placeholder before deploying']);

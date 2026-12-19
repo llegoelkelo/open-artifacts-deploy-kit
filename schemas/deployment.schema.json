@@ -112,6 +112,18 @@
           "description": "OA_TRASH_DAYS: days an artifact stays in the trash before it is deleted for good (0: never).",
           "type": "integer",
           "minimum": 0
+        },
+        "siteName": {
+          "description": "OA_SITE_NAME: the name clients show for the site (one line, at most 80 characters).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+        },
+        "siteIcon": {
+          "description": "OA_SITE_ICON: an https URL of an icon for the site, without credentials.",
+          "type": "string",
+          "minLength": 1
         }
       }
     },

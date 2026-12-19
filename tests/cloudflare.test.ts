@@ -17,7 +17,11 @@ interface Registered {
   inputs: Record<string, any>;
 }
 
-async function run(contextOverrides: Parameters<typeof validContext>[0] = {}, app?: string): Promise<{ resources: Registered[]; outputs: DeploymentOutputs }> {
+async function run(
+  contextOverrides: Parameters<typeof validContext>[0] = {},
+  app?: string,
+  settingsOverrides: Partial<ReturnType<typeof validConfig>['settings']> = {},
+): Promise<{ resources: Registered[]; outputs: DeploymentOutputs }> {
   const resources: Registered[] = [];
   pulumi.runtime.setMocks(
     {
@@ -37,6 +41,7 @@ async function run(contextOverrides: Parameters<typeof validContext>[0] = {}, ap
   const release = verifyRelease(makeRelease(), { source: SOURCE });
   const config = validConfig();
   if (app !== undefined) config.domains.app = app;
+  Object.assign(config.settings, settingsOverrides);
   const outputs = deployCloudflare({ config, release, context: validContext(contextOverrides), secrets: { ...SECRETS_ENV } });
   await new Promise<void>((resolve) => outputs.appUrl.apply(() => resolve()));
   await new Promise((resolve) => setTimeout(resolve, 50));
@@ -79,6 +84,16 @@ describe('Cloudflare resource graph', () => {
     assert.equal(of('OA_PUBLIC_ACCESS')?.text, 'false');
     assert.equal(of('OA_SIGNING_KEYS')?.type, 'secret_text');
     assert.equal(of('OA_OWNER_KEY')?.type, 'secret_text');
+    assert.equal(of('OA_SITE_NAME'), undefined);
+    assert.equal(of('OA_SITE_ICON'), undefined);
+  });
+
+  it('binds OA_SITE_NAME and OA_SITE_ICON as plain_text Worker variables when configured', async () => {
+    const { resources } = await run({}, undefined, { siteName: 'Acme Artifacts', siteIcon: 'https://example.com/icon.png' });
+    const bindings = unwrap(byType(resources, 'WorkersScript')[0]!.inputs.bindings) as { type: string; name: string; [k: string]: unknown }[];
+    const of = (name: string) => bindings.find((b) => b.name === name);
+    assert.deepEqual(of('OA_SITE_NAME'), { type: 'plain_text', name: 'OA_SITE_NAME', text: 'Acme Artifacts' });
+    assert.deepEqual(of('OA_SITE_ICON'), { type: 'plain_text', name: 'OA_SITE_ICON', text: 'https://example.com/icon.png' });
   });
 
   it('marks the bindings secret, because they carry the application secrets', async () => {

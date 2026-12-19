@@ -57,7 +57,14 @@ describe('origin security', () => {
 
   it('never sets OA_CONTENT_SAME_SITE, and maps settings to the upstream variables', () => {
     const origins = deriveOrigins({ workerName: 'oa', accountSubdomain: 'acme', contentZone: 'example-content.net' });
-    const settings = { ...validConfig().settings, owners: ['a@example.com', 'b@example.com'], linkMaxRole: 'viewer' as const, trashDays: 0 };
+    const settings = {
+      ...validConfig().settings,
+      owners: ['a@example.com', 'b@example.com'],
+      linkMaxRole: 'viewer' as const,
+      trashDays: 0,
+      siteName: 'Acme Artifacts',
+      siteIcon: 'https://example.com/icon.png',
+    };
     const vars = applicationVars(settings, origins);
     assert.deepEqual(vars, {
       OA_APP_ORIGIN: 'https://oa.acme.workers.dev',
@@ -68,7 +75,12 @@ describe('origin security', () => {
       OA_SIGNUP: 'invite',
       OA_LINK_MAX_ROLE: 'viewer',
       OA_TRASH_DAYS: '0',
+      OA_SITE_NAME: 'Acme Artifacts',
+      OA_SITE_ICON: 'https://example.com/icon.png',
     });
     assert.ok(!('OA_CONTENT_SAME_SITE' in vars) && !('OA_ALLOW_HTTP' in vars));
+
+    const minimalVars = applicationVars(validConfig().settings, origins);
+    assert.ok(!('OA_SITE_NAME' in minimalVars) && !('OA_SITE_ICON' in minimalVars));
   });
 });

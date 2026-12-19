@@ -14,5 +14,7 @@ export function applicationVars(settings: DeploymentConfig['settings'], origins:
   if (settings.signup !== undefined) vars.OA_SIGNUP = settings.signup;
   if (settings.linkMaxRole !== undefined) vars.OA_LINK_MAX_ROLE = settings.linkMaxRole;
   if (settings.trashDays !== undefined) vars.OA_TRASH_DAYS = String(settings.trashDays);
+  if (settings.siteName !== undefined) vars.OA_SITE_NAME = settings.siteName;
+  if (settings.siteIcon !== undefined) vars.OA_SITE_ICON = settings.siteIcon;
   return vars;
 }
